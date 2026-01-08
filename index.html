@@ -1,0 +1,671 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Spring Security Flow - Detailed Breakdown</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 20px;
+            min-height: 100vh;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 40px;
+            text-align: center;
+        }
+        
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+        
+        .header p {
+            font-size: 1.2em;
+            opacity: 0.9;
+        }
+        
+        .content {
+            padding: 40px;
+        }
+        
+        .flow-step {
+            background: white;
+            border-left: 5px solid #667eea;
+            padding: 25px;
+            margin-bottom: 30px;
+            border-radius: 10px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            position: relative;
+        }
+        
+        .flow-step:hover {
+            transform: translateX(10px);
+            box-shadow: 0 8px 25px rgba(0,0,0,0.15);
+        }
+        
+        .step-number {
+            position: absolute;
+            left: -15px;
+            top: 20px;
+            width: 40px;
+            height: 40px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 1.2em;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+        }
+        
+        .flow-step h2 {
+            color: #667eea;
+            margin-bottom: 15px;
+            padding-left: 40px;
+            font-size: 1.5em;
+        }
+        
+        .flow-step h3 {
+            color: #764ba2;
+            margin: 20px 0 10px 0;
+            font-size: 1.2em;
+        }
+        
+        .flow-step p {
+            line-height: 1.8;
+            color: #555;
+            margin-bottom: 15px;
+        }
+        
+        .code-block {
+            background: #2d2d2d;
+            color: #f8f8f2;
+            padding: 20px;
+            border-radius: 8px;
+            overflow-x: auto;
+            margin: 15px 0;
+            font-family: 'Courier New', monospace;
+            font-size: 0.9em;
+            line-height: 1.6;
+        }
+        
+        .keyword {
+            color: #ff79c6;
+        }
+        
+        .string {
+            color: #50fa7b;
+        }
+        
+        .comment {
+            color: #6272a4;
+            font-style: italic;
+        }
+        
+        .decision {
+            background: #fff3cd;
+            border-left-color: #ffc107;
+        }
+        
+        .success {
+            background: #d4edda;
+            border-left-color: #28a745;
+        }
+        
+        .error {
+            background: #f8d7da;
+            border-left-color: #dc3545;
+        }
+        
+        .info {
+            background: #d1ecf1;
+            border-left-color: #17a2b8;
+        }
+        
+        .arrow {
+            text-align: center;
+            font-size: 2em;
+            color: #667eea;
+            margin: 20px 0;
+        }
+        
+        .legend {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 10px;
+            margin-bottom: 30px;
+        }
+        
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .legend-color {
+            width: 30px;
+            height: 30px;
+            border-radius: 5px;
+        }
+        
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 1.8em;
+            }
+            
+            .content {
+                padding: 20px;
+            }
+            
+            .flow-step {
+                padding: 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🔐 Spring Security Request Flow</h1>
+            <p>Complete Journey from SecurityFilterChain to Controller</p>
+        </div>
+        
+        <div class="content">
+            <div class="legend">
+                <div class="legend-item">
+                    <div class="legend-color" style="background: #d1ecf1; border-left: 5px solid #17a2b8;"></div>
+                    <span>Filter Processing</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color" style="background: #fff3cd; border-left: 5px solid #ffc107;"></div>
+                    <span>Decision Point</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color" style="background: #d4edda; border-left: 5px solid #28a745;"></div>
+                    <span>Success Path</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color" style="background: #f8d7da; border-left: 5px solid #dc3545;"></div>
+                    <span>Error/Failure</span>
+                </div>
+            </div>
+
+            <div class="flow-step info">
+                <div class="step-number">1</div>
+                <h2>HTTP Request Arrives</h2>
+                <p><strong>Example Request:</strong></p>
+                <div class="code-block">
+<span class="keyword">GET</span> <span class="string">/api/user/profile</span>
+<span class="keyword">Headers:</span>
+  Authorization: Bearer eyJhbGciOiJIUzI1NiJ9...
+  Content-Type: application/json
+                </div>
+                <p>The request first hits the <strong>DispatcherServlet</strong>, which is the front controller for all Spring MVC requests.</p>
+            </div>
+
+            <div class="arrow">↓</div>
+
+            <div class="flow-step info">
+                <div class="step-number">2</div>
+                <h2>SecurityFilterChain Activation</h2>
+                <p>Spring Security's <strong>DelegatingFilterProxy</strong> intercepts the request and delegates to the SecurityFilterChain.</p>
+                
+                <h3>Configuration:</h3>
+                <div class="code-block">
+<span class="keyword">@Bean</span>
+<span class="keyword">public</span> SecurityFilterChain securityFilterChain(HttpSecurity http) {
+    http
+        .authorizeHttpRequests(auth -> auth
+            .requestMatchers(<span class="string">"/api/auth/**"</span>).permitAll()
+            .requestMatchers(<span class="string">"/api/user/**"</span>).hasRole(<span class="string">"USER"</span>)
+            .anyRequest().authenticated()
+        );
+    <span class="keyword">return</span> http.build();
+}
+                </div>
+                <p>The SecurityFilterChain contains multiple filters that process the request sequentially.</p>
+            </div>
+
+            <div class="arrow">↓</div>
+
+            <div class="flow-step info">
+                <div class="step-number">3</div>
+                <h2>Filter 1: SecurityContextPersistenceFilter</h2>
+                <p>This filter loads the <strong>SecurityContext</strong> from the HTTP session (if it exists).</p>
+                
+                <h3>What it does:</h3>
+                <ul style="margin-left: 40px; line-height: 2;">
+                    <li>Checks if there's an existing session</li>
+                    <li>Loads the SecurityContext from the session</li>
+                    <li>Makes authentication available throughout the request</li>
+                </ul>
+                
+                <div class="code-block">
+<span class="comment">// Pseudo-code representation</span>
+SecurityContext context = session.getAttribute(<span class="string">"SPRING_SECURITY_CONTEXT"</span>);
+<span class="keyword">if</span> (context != <span class="keyword">null</span>) {
+    SecurityContextHolder.setContext(context);
+}
+                </div>
+            </div>
+
+            <div class="arrow">↓</div>
+
+            <div class="flow-step info">
+                <div class="step-number">4</div>
+                <h2>Filter 2: LogoutFilter</h2>
+                <p>Checks if the request is a logout request.</p>
+                
+                <h3>Example Logout Request:</h3>
+                <div class="code-block">
+<span class="keyword">POST</span> <span class="string">/logout</span>
+                </div>
+                
+                <p><strong>If logout:</strong> Clears SecurityContext, invalidates session, and returns response.</p>
+                <p><strong>If not logout:</strong> Passes to next filter.</p>
+            </div>
+
+            <div class="arrow">↓</div>
+
+            <div class="flow-step decision">
+                <div class="step-number">5</div>
+                <h2>Filter 3: UsernamePasswordAuthenticationFilter</h2>
+                <p>Handles form-based login (username and password).</p>
+                
+                <h3>Triggers when:</h3>
+                <div class="code-block">
+<span class="keyword">POST</span> <span class="string">/login</span>
+<span class="keyword">Content-Type:</span> application/x-www-form-urlencoded
+
+username=john&password=password123
+                </div>
+                
+                <h3>Process:</h3>
+                <ol style="margin-left: 40px; line-height: 2;">
+                    <li>Extracts username and password from request</li>
+                    <li>Creates UsernamePasswordAuthenticationToken</li>
+                    <li>Passes to AuthenticationManager</li>
+                </ol>
+            </div>
+
+            <div class="arrow">↓</div>
+
+            <div class="flow-step decision">
+                <div class="step-number">6</div>
+                <h2>AuthenticationManager</h2>
+                <p>Central authentication interface that delegates to AuthenticationProvider.</p>
+                
+                <div class="code-block">
+Authentication auth = authenticationManager.authenticate(
+    <span class="keyword">new</span> UsernamePasswordAuthenticationToken(username, password)
+);
+                </div>
+            </div>
+
+            <div class="arrow">↓</div>
+
+            <div class="flow-step decision">
+                <div class="step-number">7</div>
+                <h2>AuthenticationProvider (DaoAuthenticationProvider)</h2>
+                <p>Performs the actual authentication logic.</p>
+                
+                <h3>Steps:</h3>
+                <ol style="margin-left: 40px; line-height: 2;">
+                    <li>Calls UserDetailsService to load user</li>
+                    <li>Compares provided password with stored password</li>
+                    <li>Checks account status (locked, expired, etc.)</li>
+                </ol>
+            </div>
+
+            <div class="arrow">↓</div>
+
+            <div class="flow-step info">
+                <div class="step-number">8</div>
+                <h2>UserDetailsService</h2>
+                <p>Loads user details from the database.</p>
+                
+                <h3>Implementation:</h3>
+                <div class="code-block">
+<span class="keyword">@Override</span>
+<span class="keyword">public</span> UserDetails loadUserByUsername(String username) {
+    User user = userRepository.findByUsername(username)
+        .orElseThrow(() -> <span class="keyword">new</span> UsernameNotFoundException(<span class="string">"User not found"</span>));
+    
+    <span class="keyword">return</span> org.springframework.security.core.userdetails.User.builder()
+        .username(user.getUsername())
+        .password(user.getPassword())  <span class="comment">// BCrypt encoded</span>
+        .roles(user.getRoles())
+        .build();
+}
+                </div>
+            </div>
+
+            <div class="arrow">↓</div>
+
+            <div class="flow-step decision">
+                <div class="step-number">9</div>
+                <h2>Password Verification</h2>
+                <p>PasswordEncoder compares the provided password with the stored hash.</p>
+                
+                <div class="code-block">
+<span class="comment">// BCrypt comparison</span>
+<span class="keyword">boolean</span> matches = passwordEncoder.matches(rawPassword, encodedPassword);
+
+<span class="keyword">if</span> (!matches) {
+    <span class="keyword">throw new</span> BadCredentialsException(<span class="string">"Invalid password"</span>);
+}
+                </div>
+                
+                <h3>Two Paths:</h3>
+                <p><strong>✗ Invalid Password:</strong> Throws BadCredentialsException → Returns 401</p>
+                <p><strong>✓ Valid Password:</strong> Proceeds to create Authentication object</p>
+            </div>
+
+            <div class="arrow">↓</div>
+
+            <div class="flow-step success">
+                <div class="step-number">10</div>
+                <h2>Authentication Success</h2>
+                <p>Creates an authenticated Authentication object and stores it in SecurityContext.</p>
+                
+                <div class="code-block">
+Authentication authentication = <span class="keyword">new</span> UsernamePasswordAuthenticationToken(
+    userDetails,
+    <span class="keyword">null</span>,
+    userDetails.getAuthorities()  <span class="comment">// Roles: ROLE_USER, ROLE_ADMIN</span>
+);
+
+SecurityContextHolder.getContext().setAuthentication(authentication);
+                </div>
+            </div>
+
+            <div class="arrow">↓</div>
+
+            <div class="flow-step info">
+                <div class="step-number">11</div>
+                <h2>Filter 4: JWT Authentication Filter (Custom)</h2>
+                <p>If using JWT, this custom filter validates the token.</p>
+                
+                <h3>Process:</h3>
+                <div class="code-block">
+<span class="comment">// 1. Extract JWT from header</span>
+String jwt = extractJwtFromRequest(request);
+
+<span class="comment">// 2. Validate JWT</span>
+<span class="keyword">if</span> (jwtUtil.validateToken(jwt)) {
+    String username = jwtUtil.getUsernameFromToken(jwt);
+    
+    <span class="comment">// 3. Load user details</span>
+    UserDetails userDetails = userDetailsService.loadUserByUsername(username);
+    
+    <span class="comment">// 4. Create authentication</span>
+    UsernamePasswordAuthenticationToken auth = 
+        <span class="keyword">new</span> UsernamePasswordAuthenticationToken(
+            userDetails, <span class="keyword">null</span>, userDetails.getAuthorities()
+        );
+    
+    <span class="comment">// 5. Store in SecurityContext</span>
+    SecurityContextHolder.getContext().setAuthentication(auth);
+}
+                </div>
+                
+                <h3>Example JWT Header:</h3>
+                <div class="code-block">
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJqb2huIiwiaWF0IjoxNjQwOTk1MjAwLCJleHAiOjE2NDA5OTg4MDB9.xyz...
+                </div>
+            </div>
+
+            <div class="arrow">↓</div>
+
+            <div class="flow-step info">
+                <div class="step-number">12</div>
+                <h2>Filter 5: SessionManagementFilter</h2>
+                <p>Manages session creation and handles session fixation attacks.</p>
+                
+                <h3>Configuration:</h3>
+                <div class="code-block">
+http.sessionManagement(session -> session
+    .sessionCreationPolicy(SessionCreationPolicy.STATELESS)  <span class="comment">// For JWT</span>
+    <span class="comment">// OR</span>
+    .sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED)  <span class="comment">// For sessions</span>
+    .sessionFixation().migrateSession()  <span class="comment">// Prevent fixation attacks</span>
+);
+                </div>
+            </div>
+
+            <div class="arrow">↓</div>
+
+            <div class="flow-step info">
+                <div class="step-number">13</div>
+                <h2>Filter 6: ExceptionTranslationFilter</h2>
+                <p>Handles security-related exceptions (AuthenticationException, AccessDeniedException).</p>
+                
+                <div class="code-block">
+<span class="keyword">try</span> {
+    <span class="comment">// Process request through remaining filters</span>
+    filterChain.doFilter(request, response);
+} <span class="keyword">catch</span> (AuthenticationException e) {
+    <span class="comment">// Send to login page or return 401</span>
+    authenticationEntryPoint.commence(request, response, e);
+} <span class="keyword">catch</span> (AccessDeniedException e) {
+    <span class="comment">// Return 403 Forbidden</span>
+    accessDeniedHandler.handle(request, response, e);
+}
+                </div>
+            </div>
+
+            <div class="arrow">↓</div>
+
+            <div class="flow-step decision">
+                <div class="step-number">14</div>
+                <h2>Filter 7: FilterSecurityInterceptor (Authorization)</h2>
+                <p>This is the final filter that performs authorization checks based on your security configuration.</p>
+                
+                <h3>Checks:</h3>
+                <div class="code-block">
+<span class="comment">// Example URL: GET /api/user/profile</span>
+
+<span class="comment">// 1. Is user authenticated?</span>
+<span class="keyword">if</span> (authentication == <span class="keyword">null</span> || !authentication.isAuthenticated()) {
+    <span class="keyword">throw new</span> AuthenticationException();  <span class="comment">// → 401 Unauthorized</span>
+}
+
+<span class="comment">// 2. Does user have required role?</span>
+<span class="keyword">if</span> (!hasRole(<span class="string">"USER"</span>)) {
+    <span class="keyword">throw new</span> AccessDeniedException();  <span class="comment">// → 403 Forbidden</span>
+}
+
+<span class="comment">// 3. All checks passed → Allow access</span>
+                </div>
+                
+                <h3>Configuration Matching:</h3>
+                <div class="code-block">
+.requestMatchers(<span class="string">"/api/user/**"</span>).hasRole(<span class="string">"USER"</span>)
+<span class="comment">// Request: /api/user/profile</span>
+<span class="comment">// User has: ROLE_USER</span>
+<span class="comment">// Result: ✓ Authorized</span>
+                </div>
+            </div>
+
+            <div class="arrow">↓</div>
+
+            <div class="flow-step success">
+                <div class="step-number">15</div>
+                <h2>✓ Request Reaches Controller</h2>
+                <p>After passing all security checks, the request finally reaches your controller method.</p>
+                
+                <h3>Controller Example:</h3>
+                <div class="code-block">
+<span class="keyword">@RestController</span>
+<span class="keyword">@RequestMapping</span>(<span class="string">"/api/user"</span>)
+<span class="keyword">public class</span> UserController {
+    
+    <span class="keyword">@GetMapping</span>(<span class="string">"/profile"</span>)
+    <span class="keyword">public</span> ResponseEntity&lt;?&gt; getUserProfile(Authentication authentication) {
+        String username = authentication.getName();
+        <span class="comment">// SecurityContext is available here</span>
+        
+        User user = userRepository.findByUsername(username);
+        <span class="keyword">return</span> ResponseEntity.ok(user);
+    }
+}
+                </div>
+            </div>
+
+            <div class="arrow">↓</div>
+
+            <div class="flow-step decision">
+                <div class="step-number">16</div>
+                <h2>Method-Level Security Check (Optional)</h2>
+                <p>If you have method-level security annotations, another authorization check happens.</p>
+                
+                <h3>Example:</h3>
+                <div class="code-block">
+<span class="keyword">@PreAuthorize</span>(<span class="string">"hasRole('ADMIN') or #username == authentication.principal.username"</span>)
+<span class="keyword">@GetMapping</span>(<span class="string">"/{username}"</span>)
+<span class="keyword">public</span> User getUser(<span class="keyword">@PathVariable</span> String username) {
+    <span class="comment">// This method checks if:</span>
+    <span class="comment">// - User is ADMIN, OR</span>
+    <span class="comment">// - User is requesting their own profile</span>
+    <span class="keyword">return</span> userRepository.findByUsername(username);
+}
+                </div>
+                
+                <p><strong>If check fails:</strong> AccessDeniedException → 403 Forbidden</p>
+                <p><strong>If check passes:</strong> Method executes normally</p>
+            </div>
+
+            <div class="arrow">↓</div>
+
+            <div class="flow-step success">
+                <div class="step-number">17</div>
+                <h2>Business Logic Execution</h2>
+                <p>Your controller method executes the business logic.</p>
+                
+                <div class="code-block">
+<span class="comment">// 1. Access current user information</span>
+Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+String currentUsername = auth.getName();
+Collection&lt;? <span class="keyword">extends</span> GrantedAuthority&gt; authorities = auth.getAuthorities();
+
+<span class="comment">// 2. Perform business operations</span>
+User user = userService.getUserProfile(currentUsername);
+
+<span class="comment">// 3. Return response</span>
+<span class="keyword">return</span> ResponseEntity.ok(user);
+                </div>
+            </div>
+
+            <div class="arrow">↓</div>
+
+            <div class="flow-step success">
+                <div class="step-number">18</div>
+                <h2>Response Generation</h2>
+                <p>Controller returns a response that travels back through the filter chain.</p>
+                
+                <div class="code-block">
+<span class="comment">// Response Example</span>
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{
+  <span class="string">"username"</span>: <span class="string">"john"</span>,
+  <span class="string">"email"</span>: <span class="string">"john@example.com"</span>,
+  <span class="string">"roles"</span>: [<span class="string">"USER"</span>]
+}
+                </div>
+            </div>
+
+            <div class="arrow">↓</div>
+
+            <div class="flow-step info">
+                <div class="step-number">19</div>
+                <h2>SecurityContext Cleanup</h2>
+                <p>Before sending the response, the SecurityContext is saved (if using sessions) and then cleared from the ThreadLocal.</p>
+                
+                <div class="code-block">
+<span class="comment">// Save SecurityContext to session (if stateful)</span>
+<span class="keyword">if</span> (sessionManagement.isStateful()) {
+    session.setAttribute(<span class="string">"SPRING_SECURITY_CONTEXT"</span>, securityContext);
+}
+
+<span class="comment">// Clear SecurityContext from ThreadLocal</span>
+SecurityContextHolder.clearContext();
+                </div>
+                
+                <p><strong>Why clear?</strong> ThreadLocal variables must be cleaned up to prevent memory leaks, especially in thread pool environments.</p>
+            </div>
+
+            <div class="arrow">↓</div>
+
+            <div class="flow-step success">
+                <div class="step-number">20</div>
+                <h2>🎉 HTTP Response Sent to Client</h2>
+                <p>The response is sent back to the client, completing the request-response cycle.</p>
+                
+                <h3>Full Journey Complete!</h3>
+                <ul style="margin-left: 40px; line-height: 2;">
+                    <li>✓ Request intercepted by Security Filters</li>
+                    <li>✓ User authenticated via credentials or JWT</li>
+                    <li>✓ Authorization checks performed</li>
+                    <li>✓ Controller method executed</li>
+                    <li>✓ Response generated and returned</li>
+                </ul>
+            </div>
+
+            <div class="flow-step error" style="margin-top: 50px;">
+                <h2>❌ Common Failure Points</h2>
+                
+                <h3>1. Authentication Failures:</h3>
+                <ul style="margin-left: 40px; line-height: 2;">
+                    <li><strong>No credentials provided:</strong> 401 Unauthorized</li>
+                    <li><strong>Invalid username/password:</strong> 401 Unauthorized</li>
+                    <li><strong>Expired JWT token:</strong> 401 Unauthorized</li>
+                    <li><strong>Invalid JWT signature:</strong> 401 Unauthorized</li>
+                </ul>
+                
+                <h3>2. Authorization Failures:</h3>
+                <ul style="margin-left: 40px; line-height: 2;">
+                    <li><strong>Insufficient role/permissions:</strong> 403 Forbidden</li>
+                    <li><strong>Method security check fails:</strong> 403 Forbidden</li>
+                    <li><strong>Custom security expression returns false:</strong> 403 Forbidden</li>
+                </ul>
+                
+                <h3>3. Account Status Issues:</h3>
+                <ul style="margin-left: 40px; line-height: 2;">
+                    <li><strong>Account locked:</strong> 401 or 423 Locked</li>
+                    <li><strong>Account disabled:</strong> 401 Unauthorized</li>
+                    <li><strong>Credentials expired:</strong> 401 Unauthorized</li>
+                </ul>
+            </div>
+
+        </div>
+    </div>
+</body>
+</html>
